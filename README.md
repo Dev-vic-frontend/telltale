@@ -22,7 +22,7 @@ It never calls a message safe: "No red flags found" means only that no common wa
 2. **Personal details hidden.** Before any AI reading, phone numbers, the name part of email addresses, one-time codes and long account numbers are replaced with placeholders. People can preview exactly what will be sent.
 3. **AI reading (optional).** When an AI connection is available, the message is read in context and its findings are merged with the pattern check. Each finding is tagged *Pattern check*, *AI reading* or *Both checks*.
 
-On the live Vercel site the AI reading isn't connected yet, so results come from the pattern check and say so.
+Inside claude.ai the page uses Claude directly. On the live website it calls its own server function, `api/check.js`, which sends the (already redacted) message or screenshot to Claude (`claude-opus-5-5`). The function only runs Telltale's two fixed jobs, accepts calls only from the page itself and limits how often one visitor can check. If no key is set, the site falls back to the pattern check and says so.
 
 ## Project
 
@@ -30,10 +30,14 @@ A single static page with no build step and no dependencies:
 
 ```
 index.html     the whole app: markup, styles and script
-vercel.json    clean URLs and security headers
+api/check.js   server function for the AI reading on Vercel
+package.json   the Anthropic SDK dependency for that function
+vercel.json    clean URLs, security headers and the function's time limit
 ```
 
-Run it locally by opening `index.html` in a browser, or serve the folder with any static server.
+Run it locally by opening `index.html` in a browser (pattern check only), or run `vercel dev` to include the AI function.
+
+The AI reading needs one environment variable in the Vercel project: `ANTHROPIC_API_KEY`, a key from the Claude Console (https://platform.claude.com). Setting a monthly spend limit there is recommended, since the site is public.
 
 Every push to `main` deploys to production automatically. To deploy by hand instead, use the Vercel CLI:
 
