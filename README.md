@@ -22,7 +22,7 @@ It never calls a message safe: "No red flags found" means only that no common wa
 2. **Personal details hidden.** Before any AI reading, phone numbers, the name part of email addresses, one-time codes and long account numbers are replaced with placeholders. People can preview exactly what will be sent.
 3. **AI reading (optional).** When an AI connection is available, the message is read in context and its findings are merged with the pattern check. Each finding is tagged *Pattern check*, *AI reading* or *Both checks*.
 
-Inside claude.ai the page uses Claude directly. On the live website it calls its own server function, `api/check.js`, which sends the (already redacted) message or screenshot to Google Gemini's free tier, trying the next Gemini model when one is busy. The function only runs Telltale's two fixed jobs, accepts calls only from the page itself and limits how often one visitor can check. If no key is set, the site falls back to the pattern check and says so.
+Inside claude.ai the page uses Claude directly. On the live website it calls its own server function, `api/check.js`, which sends the (already redacted) message or screenshot to Groq's free tier first (fast), and to Google Gemini's free tier if Groq is busy. If no AI answers within about 20 seconds, the page shows the pattern check instead. The function only runs Telltale's two fixed jobs, accepts calls only from the page itself and limits how often one visitor can check. If no key is set, the site falls back to the pattern check and says so.
 
 ## Project
 
@@ -37,7 +37,7 @@ vercel.json    clean URLs, security headers and the function's time limit
 
 Run it locally by opening `index.html` in a browser (pattern check only), or run `vercel dev` to include the AI function.
 
-The AI reading needs one environment variable in the Vercel project: `GEMINI_API_KEY`, a free key from Google AI Studio (https://aistudio.google.com/apikey). The free tier has daily limits; when they run out, checks fall back to the pattern check and say so.
+The AI reading needs an environment variable in the Vercel project: `GROQ_API_KEY`, a free key from https://console.groq.com/keys, and optionally `GEMINI_API_KEY` from https://aistudio.google.com/apikey as a backup. Both free tiers have limits; when they run out, checks fall back to the pattern check and say so. Models can be changed with `GROQ_MODELS`, `GROQ_VISION_MODELS` and `GEMINI_MODELS`.
 
 Every push to `main` deploys to production automatically. To deploy by hand instead, use the Vercel CLI:
 
