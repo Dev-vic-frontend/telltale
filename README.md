@@ -2,7 +2,7 @@
 
 **Every scam has a tell.** Paste a suspicious text, chat message or email, or upload a screenshot, and Telltale highlights the exact words that give a scam away, explains each one and tells you what to do next.
 
-Live site: https://telltale-zeta.vercel.app
+Live site: https://telltale-zeta.vercel.app (deploys automatically from `main`)
 
 ## What it does
 
@@ -35,7 +35,7 @@ vercel.json    clean URLs and security headers
 
 Run it locally by opening `index.html` in a browser, or serve the folder with any static server.
 
-Deploy with the Vercel CLI:
+Every push to `main` deploys to production automatically. To deploy by hand instead, use the Vercel CLI:
 
 ```
 vercel deploy --prod
