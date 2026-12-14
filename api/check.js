@@ -1,11 +1,61 @@
 // Telltale's AI reading on Vercel. The page calls this when it isn't running inside claude.ai.
+// It uses Google Gemini's free tier through its REST API (no packages needed).
 // It only does two jobs, with instructions fixed here, so it can't be used as a general AI:
 //   {task:"analyse", text, sender, channel, lang}  -> scam analysis JSON
 //   {task:"read", image:"data:image/...;base64,..."} -> text read from a screenshot
-// Needs ANTHROPIC_API_KEY set in the Vercel project's environment variables.
-import Anthropic from "@anthropic-ai/sdk";
+// Needs GEMINI_API_KEY set in the Vercel project's environment variables.
 
-const MODEL = "claude-opus-5-5";
+const BASE = "https://generativelanguage.googleapis.com/v1beta/models";
+// Free-tier models are sometimes busy (429/503). Each has its own quota, so try the next one.
+// Set GEMINI_MODELS in Vercel (comma-separated) to change the list.
+const MODELS = () => (process.env.GEMINI_MODELS || "gemini-flash-latest,gemini-flash-lite-latest,gemini-2.5-flash,gemini-2.5-flash-lite")
+  .split(",").map((m) => m.trim()).filter(Boolean);
+const RETRY = new Set([408, 429, 500, 502, 503, 504]);
+const gone = new Set(); // models Google has retired for this key
+// Scam messages talk about money, threats and fraud; only block content that is clearly harmful.
+const SAFETY = ["HARM_CATEGORY_HARASSMENT", "HARM_CATEGORY_HATE_SPEECH", "HARM_CATEGORY_SEXUALLY_EXPLICIT", "HARM_CATEGORY_DANGEROUS_CONTENT"]
+  .map((category) => ({ category, threshold: "BLOCK_ONLY_HIGH" }));
+
+class AIError extends Error { constructor(status, detail) { super(detail); this.status = status; } }
+
+async function gemini(system, parts, deadline) {
+  const body = JSON.stringify({
+    systemInstruction: { parts: [{ text: system }] },
+    contents: [{ role: "user", parts }],
+    generationConfig: { responseMimeType: "application/json", temperature: 0.2, maxOutputTokens: 8192 },
+    safetySettings: SAFETY,
+  });
+  let last;
+  for (let round = 0; round < 2; round++) {
+    for (const m of MODELS()) {
+      if (gone.has(m)) continue;
+      const left = deadline - Date.now();
+      if (left < 3000) throw last || new AIError(504, "out of time");
+      let res;
+      try {
+        res = await fetch(`${BASE}/${m}:generateContent`, {
+          method: "POST",
+          headers: { "Content-Type": "application/json", "x-goog-api-key": process.env.GEMINI_API_KEY },
+          body, signal: AbortSignal.timeout(left),
+        });
+      } catch (e) { last = new AIError(504, `${m}: ${e.message}`); continue; }
+      if (res.ok) {
+        const data = await res.json();
+        const reason = data.candidates?.[0]?.finishReason;
+        if (!data.candidates?.length || reason === "SAFETY" || reason === "PROHIBITED_CONTENT") throw new AIError(422, "blocked");
+        return (data.candidates[0].content?.parts || []).map((p) => p.text || "").join("");
+      }
+      const detail = (await res.text()).slice(0, 300);
+      last = new AIError(res.status, `${m}: ${detail}`);
+      if (res.status === 404 || (res.status === 400 && /not found|not supported/i.test(detail))) { gone.add(m); continue; }
+      if (res.status === 400 && /API key/i.test(detail)) throw new AIError(401, "key rejected");
+      if (res.status === 401 || res.status === 403) throw new AIError(401, "key rejected");
+      if (!RETRY.has(res.status)) throw last;
+    }
+    await new Promise((r) => setTimeout(r, 1500));
+  }
+  throw last || new AIError(503, "no model available");
+}
 
 const PATTERNS = ["P01 Account suspension threat", "P02 Fake delivery fee", "P03 Code or password theft",
   "P04 Family emergency, new number", "P05 Guaranteed investment", "P06 Task job", "P07 Government, tax or fine",
@@ -57,14 +107,14 @@ function buildRequest(body) {
     const channel = CHANNELS[body.channel] || CHANNELS.other;
     const lang = body.lang === "msg" ? "the language of the message" : "simple English";
     const content = `Assess this ${channel}.\n\nClaimed sender: ${sender ? '"' + sender + '"' : "(not given)"}\nMessage:\n"""\n${text}\n"""\n\nWrite summary, identity_issues, why, instead, uncertain, next_steps and report_tip in ${lang}.`;
-    return { system: ANALYSE, effort: "medium", content: [{ type: "text", text: content }] };
+    return { system: ANALYSE, parts: [{ text: content }] };
   }
   if (body.task === "read") {
     const m = /^data:(image\/(?:jpeg|png|webp|gif));base64,([A-Za-z0-9+/=]+)$/.exec(str(body.image, 4_200_000));
     if (!m) return null;
-    return { system: READ, effort: "low", content: [
-      { type: "image", source: { type: "base64", media_type: m[1], data: m[2] } },
-      { type: "text", text: "Read the message in this screenshot." },
+    return { system: READ, parts: [
+      { inlineData: { mimeType: m[1], data: m[2] } },
+      { text: "Read the message in this screenshot." },
     ] };
   }
   return null;
@@ -72,7 +122,7 @@ function buildRequest(body) {
 
 export default async function handler(req, res) {
   res.setHeader("Cache-Control", "no-store");
-  if (req.method === "GET") return res.status(200).json({ ai: !!process.env.ANTHROPIC_API_KEY });
+  if (req.method === "GET") return res.status(200).json({ ai: !!process.env.GEMINI_API_KEY });
   if (req.method !== "POST") return res.status(405).json({ error: "method" });
 
   // Only the page itself may call this.
@@ -80,7 +130,7 @@ export default async function handler(req, res) {
   try { if (!origin || new URL(origin).host !== req.headers.host) return res.status(403).json({ error: "origin" }); }
   catch { return res.status(403).json({ error: "origin" }); }
 
-  if (!process.env.ANTHROPIC_API_KEY) return res.status(503).json({ error: "no_key" });
+  if (!process.env.GEMINI_API_KEY) return res.status(503).json({ error: "no_key" });
 
   const ip = String(req.headers["x-forwarded-for"] || "").split(",")[0].trim() || "unknown";
   if (limited(ip)) return res.status(429).json({ error: "rate_limited" });
@@ -90,27 +140,20 @@ export default async function handler(req, res) {
   const job = body && typeof body === "object" ? buildRequest(body) : null;
   if (!job) return res.status(400).json({ error: "bad_request" });
 
-  const client = new Anthropic();
   try {
-    const response = await client.beta.messages.create({
-      model: MODEL,
-      max_tokens: 16000,
-      betas: ["server-side-fallback-2026-07-01"],
-      fallbacks: "default",
-      output_config: { effort: job.effort },
-      system: job.system,
-      messages: [{ role: "user", content: job.content }],
-    });
-    if (response.stop_reason === "refusal") return res.status(422).json({ error: "refused" });
-    const text = response.content.filter((b) => b.type === "text").map((b) => b.text).join("");
+    const text = await gemini(job.system, job.parts, Date.now() + 52_000);
     const found = text.match(/\{[\s\S]*\}/);
     if (!found) return res.status(502).json({ error: "bad_answer" });
     return res.status(200).json(JSON.parse(found[0]));
   } catch (error) {
-    if (error instanceof Anthropic.RateLimitError) return res.status(429).json({ error: "rate_limited" });
-    if (error instanceof Anthropic.AuthenticationError) { console.error("Anthropic key rejected"); return res.status(503).json({ error: "no_key" }); }
-    if (error instanceof Anthropic.APIError) { console.error("Anthropic API error", error.status, error.message); return res.status(502).json({ error: "upstream" }); }
     if (error instanceof SyntaxError) return res.status(502).json({ error: "bad_answer" });
+    if (error instanceof AIError) {
+      console.error("Gemini:", error.status, error.message);
+      if (error.status === 429) return res.status(429).json({ error: "rate_limited" });
+      if (error.status === 401) return res.status(503).json({ error: "no_key" });
+      if (error.status === 422) return res.status(422).json({ error: "refused" });
+      return res.status(502).json({ error: "upstream" });
+    }
     console.error(error);
     return res.status(500).json({ error: "server" });
   }
