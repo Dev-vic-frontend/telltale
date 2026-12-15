@@ -440,7 +440,7 @@ footer{border-top:1px solid var(--line);font-size:14px;color:var(--soft)}
   <div class="sh1"><h2>Your message deserves careful handling.</h2></div>
   <div class="pv">
     <div><h3>Personal details hidden</h3><p>Phone numbers, the name part of email addresses, codes and account numbers become placeholders before the AI reading. You can preview it first.</p></div>
-    <div><h3>Nothing saved</h3><p>This page doesn't keep your messages, screenshots or results. The AI reading is done by Claude.</p></div>
+    <div><h3>Nothing saved</h3><p>This page doesn't keep your messages, screenshots or results. <span id="aiBy">The AI reading is done by Groq, or by Google Gemini when Groq is busy. On its free tier, Google may use what it receives to improve its products.</span></p></div>
     <div><h3>Honest about limits</h3><p>Telltale can be wrong. "No red flags found" never means safe.</p></div>
   </div>
   <div class="faq" id="faq">
@@ -986,7 +986,8 @@ const PLUS='<svg viewBox="0 0 20 20" aria-hidden="true"><path d="M10 4v12M4 10h1
 $('lib').innerHTML=PATTERNS.map((p,i)=>'<details><summary><span class="i">'+String(i+1).padStart(2,'0')+'</span><h3>'+esc(p.name)+'<span class="d">'+esc(p.d)+'</span></h3>'+PLUS+'</summary><div class="body"><p class="ex1">'+p.ex+'</p><div><h4>Warning signs</h4><ul>'+p.ch.map(c=>'<li>'+esc(c.t)+'</li>').join('')+'</ul></div><div><h4>What to do</h4><p>'+esc(p.act)+'</p></div></div></details>').join('');
 
 /* ---------- share strip ---------- */
-const URL_='https://claude.ai/artifact/AHWfwSbmgsgWK42HgiQhiA';
+const URL_='https://telltale-zeta.vercel.app';
+if(window.claude?.use)$('aiBy').textContent='The AI reading is done by Claude.';
 const SHARE="I wanted to share Telltale with you. If you ever get an unexpected request for money, a strange message or a suspicious link, you can check it before you reply: "+URL_;
 $('shareMsg').innerHTML=esc(SHARE.replace(URL_,'')).replace('check it before you reply','<mark>check it before you reply</mark>')+'<br>'+esc(URL_);
 async function copyText(t,ok){try{await navigator.clipboard.writeText(t);$('shareDone').textContent=ok}catch(e){$('shareDone').textContent="Couldn't copy here. Select the text instead."}setTimeout(()=>$('shareDone').textContent='',4000)}
