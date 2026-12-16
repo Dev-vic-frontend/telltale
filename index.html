@@ -249,6 +249,13 @@ ol.steps{margin:14px 0 0;padding:0;list-style:none;counter-reset:s;display:grid;
 ol.steps li{display:grid;grid-template-columns:26px minmax(0,1fr);gap:12px;counter-increment:s;font-size:15px}
 ol.steps li::before{content:counter(s);width:26px;height:26px;border-radius:50%;border:1px solid var(--line);display:grid;place-items:center;font:600 12px var(--mono)}
 ol.steps li b{font-weight:600}
+.sites{list-style:none;margin:0;padding:0;display:grid;gap:10px}
+.sites li{border:1px solid var(--line);border-radius:14px;padding:14px 16px;display:grid;gap:4px}
+.sites .sd{font-family:var(--mono);font-size:14px;overflow-wrap:anywhere}
+.sites .sa{font-size:17px;font-weight:600}
+.sites .new .sa{color:var(--red)}.sites .mid .sa{color:var(--amber)}
+.sites p{font-size:15px;color:var(--soft)}
+.blk>small{display:block;margin-top:10px;font-size:13px;color:var(--soft)}
 .acts{display:flex;flex-wrap:wrap;gap:10px;align-items:center}
 .btn{min-height:46px;padding:0 18px;border-radius:12px;border:1px solid var(--line);background:var(--card);font-weight:500;display:inline-flex;align-items:center;gap:8px;text-decoration:none;font-size:15px}
 .btn.pri{background:var(--btn);border-color:var(--btn);color:var(--btnink)}
@@ -425,7 +432,7 @@ footer{border-top:1px solid var(--line);font-size:14px;color:var(--soft)}
   <h2>Three steps. A clearer picture.</h2>
   <ol class="how3">
     <li><span class="n3">01</span><h3>Share the message</h3><p>Paste the text or upload a screenshot.</p></li>
-    <li><span class="n3">02</span><h3>Examine the evidence</h3><p>Telltale checks the language, links and known scam patterns.</p></li>
+    <li><span class="n3">02</span><h3>Examine the evidence</h3><p>Telltale checks the language, known scam patterns and how new any website is.</p></li>
     <li><span class="n3">03</span><h3>Know your next step</h3><p>See what raised concern and what to do about it.</p></li>
   </ol>
   <p class="statline"><b>57%</b> of adults worldwide faced a scam last year. <b>23%</b> lost money. <small>GASA and Feedzai, Global State of Scams 2025</small></p>
@@ -440,13 +447,13 @@ footer{border-top:1px solid var(--line);font-size:14px;color:var(--soft)}
   <div class="sh1"><h2>Your message deserves careful handling.</h2></div>
   <div class="pv">
     <div><h3>Personal details hidden</h3><p>Phone numbers, the name part of email addresses, codes and account numbers become placeholders before the AI reading. You can preview it first.</p></div>
-    <div><h3>Nothing saved</h3><p>This page doesn't keep your messages, screenshots or results. <span id="aiBy">The AI reading is done by Groq, or by Google Gemini when Groq is busy. On its free tier, Google may use what it receives to improve its products.</span></p></div>
+    <div><h3>Nothing saved</h3><p>This page doesn't keep your messages, screenshots or results. To look up a website's age, only its name is sent to the domain registry. <span id="aiBy">The AI reading is done by Groq, or by Google Gemini when Groq is busy. On its free tier, Google may use what it receives to improve its products.</span></p></div>
     <div><h3>Honest about limits</h3><p>Telltale can be wrong. "No red flags found" never means safe.</p></div>
   </div>
   <div class="faq" id="faq">
     <details><summary>Does Telltale guarantee a message is safe?</summary><p>No. It finds warning signs, but it can't prove a message is genuine.</p></details>
     <details><summary>Can it tell me who sent a message?</summary><p>No. It can spot impersonation, but only the real organisation can confirm a message. Contact them through their official app or a number you look up.</p></details>
-    <details><summary>Does it open the links in a message?</summary><p>No. It only reads what the web address says, such as lookalike names or unusual endings.</p></details>
+    <details><summary>Does it open the links in a message?</summary><p>No. It reads the web address and looks up when the website was registered in official records. It never visits the website.</p></details>
     <details><summary>Can it misread a message?</summary><p>Yes. Slang, unusual wording and screenshot-reading errors can affect a result, so you always see and can correct the text first.</p></details>
   </div>
 </div></section>
@@ -561,11 +568,13 @@ function hostRisk(host){
  if(/-/.test(base)&&BAIT.test(base)||parts.length>3&&BAIT.test(parts.slice(0,-2).join('.'))){w=Math.max(w,.55);why='"'+host+'" is built to look official, but it isn\'t a company\'s main website.'}
  return [w,why];
 }
+/* the real host: in "bank.com@evil.top" the link goes to evil.top */
+const hostOf=raw=>raw.replace(/^https?:\/\//i,'').split(/[\/?#]/)[0].split('@').pop().split(':')[0].toLowerCase();
 function linkFinds(t){
  const out=[];let m;URLRE.lastIndex=0;
  while((m=URLRE.exec(t))){
   const raw=m[0].replace(/[).,!?]+$/,'');
-  const host=raw.replace(/^https?:\/\//i,'').split(/[\/?#:]/)[0].toLowerCase();
+  const host=hostOf(raw);
   if(!host.includes('.')||/@/.test(t.slice(Math.max(0,m.index-1),m.index)))continue;
   let [w,why]=hostRisk(host);
   if(!w){w=.2;why="A link in an unexpected message. It may be fine, but it's safer to type the organisation's address yourself."}
@@ -707,15 +716,73 @@ function marked(t,finds){
  for(const f of fs){if(f.start<i)continue;h+=esc(t.slice(i,f.start))+'<mark tabindex="0" data-n="'+f.n+'"'+(f.w<.25?' class="weak"':'')+'>'+esc(t.slice(f.start,f.end))+'<sup>'+f.n+'</sup></mark>';i=f.end}
  return h+esc(t.slice(i));
 }
-const SRC={local:'Pattern check',ai:'AI reading',both:'Both checks'};
+const SRC={site:'Website lookup',local:'Pattern check',ai:'AI reading',both:'Both checks'};
 const sevOf=w=>w>=.5?['Strong','s3']:w>=.25?['Medium','s2']:['Minor','s1'];
 const CHECK='<svg viewBox="0 0 18 18" aria-hidden="true"><circle cx="9" cy="9" r="8" fill="#121314"/><path d="M5.5 9.2l2.3 2.2 4.6-4.8" fill="none" stroke="#ffe14d" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"/></svg>';
 const NOCHK='<svg viewBox="0 0 18 18" aria-hidden="true"><circle cx="9" cy="9" r="7.3" fill="none" stroke="currentColor" stroke-width="1.4"/></svg>';
+
+/* ---------- website lookup: how old is the site? ---------- */
+/* Only the website name goes to Telltale's server, which asks the official domain registry. The site itself is never opened. */
+function siteHosts(text,sender){
+ const out=[];
+ for(const f of linkFinds(text))out.push(hostOf(f.quote));
+ const em=sender.match(/@([a-z0-9.-]+\.[a-z]{2,})/i);if(em&&!FREE.test(em[1]))out.push(em[1].toLowerCase());
+ return [...new Set(out)].filter(h=>!/^[\d.]+$/.test(h)).slice(0,4);
+}
+async function lookupSites(hosts){
+ const out=hosts.filter(h=>SHORT.test(h)).map(h=>({host:h,domain:h,status:'short'}));
+ const ask=hosts.filter(h=>!SHORT.test(h));
+ if(!ask.length||window.claude?.use||!/^https?:$/.test(location.protocol))return out;
+ const c=new AbortController(),t=setTimeout(()=>c.abort(),8000);
+ try{const r=await fetch('/api/sites',{method:'POST',headers:{'Content-Type':'application/json'},body:JSON.stringify({hosts:ask}),signal:c.signal});
+  if(r.ok)out.unshift(...((await r.json()).sites||[]))}catch(e){}
+ clearTimeout(t);
+ const seen=new Set();return out.filter(s=>!seen.has(s.domain)&&seen.add(s.domain));
+}
+const ageText=d=>{const u=(n,w)=>n+' '+w+(n===1?'':'s');return d<1?'today':d<60?u(d,'day')+' ago':d<730?u(Math.floor(d/30.44),'month')+' ago':u(Math.floor(d/365.25),'year')+' ago'};
+function siteView(s){
+ if(s.status==='found'){
+  const on=new Date(s.registered+'T00:00:00Z').toLocaleDateString('en-GB',{day:'numeric',month:'long',year:'numeric',timeZone:'UTC'});
+  const a='Registered '+ageText(s.days);
+  if(s.days<90)return ['new',a,'Since '+on+'. Scam sites are often only days or weeks old. Established organisations have usually had theirs for years.'];
+  if(s.days<365)return ['mid',a,'Since '+on+'. That\'s fairly new for an established organisation.'];
+  return ['',a,'Since '+on+'. An older site isn\'t proof it\'s genuine: check the name is exactly right.'];
+ }
+ if(s.status==='unregistered')return ['mid','No registration found','The site may have been taken down, or the address may be mistyped or misread.'];
+ if(s.status==='hosted')return ['mid','Made on a shared website service','Anyone can make a page here in minutes, so its age can\'t tell you who is behind it.'];
+ if(s.status==='short')return ['mid','Shortened link','It hides the real website, so its age can\'t be checked.'];
+ return ['','Age not available','This website ending doesn\'t share its registration date, or the lookup didn\'t answer.'];
+}
+function sitesHTML(sites){
+ if(!sites||!sites.length)return '';
+ return '<div class="blk" id="sites"><h3>'+(sites.length>1?'Websites':'Website')+' in this message</h3><ul class="sites">'+sites.map(s=>{const [c,a,n]=siteView(s);return '<li class="'+c+'"><span class="sd">'+esc(s.domain)+'</span><span class="sa">'+esc(a)+'</span><p>'+esc(n)+'</p></li>'}).join('')+'</ul><small>From official domain registration records. Telltale didn\'t open the website.</small></div>';
+}
+/* a very new website is a warning sign in its own right */
+function addSites(r,sites){
+ if(!sites.length)return r;
+ r.sites=sites;
+ for(const s of sites){
+  if(s.status!=='found'||s.days>=90)continue;
+  const w=s.days<30?.5:.4,why='This website was registered only '+ageText(s.days)+'.';
+  r.score=1-(1-r.score)*(1-w);
+  const has=q=>q.toLowerCase().includes(s.domain);
+  const sig=r.signals.find(x=>/link|sender/.test(x.cat)&&x.quotes.some(has));
+  if(sig){sig.why=(sig.why+' '+why).trim();sig.w=Math.max(sig.w,w);r.finds.forEach(f=>{if(r.signals[f.n-1]===sig)f.w=sig.w});continue}
+  const inS=!r.text.toLowerCase().includes(s.domain),src=inS?st.sender:r.text;
+  const i=src.toLowerCase().indexOf(s.domain),end=i+s.domain.length,where=inS?'sender':'body';
+  const over=r.finds.find(f=>f.in===where&&i<f.end&&f.start<end);
+  const n=r.signals.length+1;
+  r.signals.push({cat:inS?'suspicious_sender':'suspicious_link',w,why,instead:'',quotes:[s.domain],src:'site'});
+  if(i>=0&&!over)r.finds.push({start:i,end,n,w,cat:'suspicious_link',in:where});
+ }
+ return r;
+}
 
 function renderRight(){
  const R_=$('right');
  if(st.busy){
   const steps=['Pattern check on your device',($('redact').checked?'Hiding personal details':'Preparing the message'),'AI reading the message'];
+  if(st.sites)steps.push('Looking up when the website was registered');
   if(st.img&&!st.result)steps.splice(0,3,'Reading the text in your screenshot');
   R_.innerHTML='<p class="label">Checking</p><div id="verdict" style="margin-top:10px">Reading the message…</div><ul class="prog">'+steps.map((s,i)=>'<li class="'+(i<st.phase?'done':i===st.phase?'now':'')+'"><i></i>'+esc(s)+'</li>').join('')+'</ul><div class="skel" style="width:90%;margin-top:28px"></div><div class="skel" style="width:70%"></div><div class="skel" style="width:80%"></div>';
   return}
@@ -738,6 +805,7 @@ function renderRight(){
  if(r.imp&&r.imp.claimed){
   h+='<div class="blk"><h3>Who it claims to be</h3><div class="imp"><span class="who">'+esc(r.imp.claimed)+'</span><span class="pill">Not verified</span>'+(r.imp.issues&&r.imp.issues.length?'<ul>'+r.imp.issues.map(x=>'<li>'+esc(x)+'</li>').join('')+'</ul>':'')+'</div></div>';
  }
+ h+=sitesHTML(r.sites);
  if(r.pattern){
   const p=r.pattern.p;
   h+='<div class="blk"><h3>Matches a known scam pattern</h3><div class="pat"><small>'+p.id+'</small><p class="pn">'+esc(p.name)+'</p><p style="font-size:15px">'+esc(p.d)+'</p><ul>'+p.ch.map((c,i)=>'<li class="'+(r.pattern.hits[i]?'':'no')+'">'+(r.pattern.hits[i]?CHECK:NOCHK)+'<span>'+esc(c.t)+(r.pattern.hits[i]?'':' <span class="muted">(not in this message)</span>')+'</span></li>').join('')+'</ul><small>Built-in pattern library. A match is a reason for care, not proof of fraud.</small></div></div>';
@@ -903,6 +971,7 @@ async function check(){
  const red=$('redact').checked?redact(text):{text,n:{email:0,code:0,num:0}};
  const hid=red.n.email+red.n.code+red.n.num;
  local.redacted=$('redact').checked?(hid?hid+' personal detail'+(hid>1?'s':'')+' hidden from the AI':'No personal details found to hide'):'';
+ const hosts=siteHosts(text,sender),sitesJob=lookupSites(hosts);st.sites=hosts.length;
  st.result=local;st.busy=true;st.phase=0;render();
  $('result').scrollIntoView({block:'start',behavior:matchMedia('(prefers-reduced-motion:reduce)').matches?'auto':'smooth'});
  await tick();st.phase=1;renderRight();await tick();st.phase=2;renderRight();
@@ -915,6 +984,8 @@ async function check(){
   if(e?.name==='AbortError'){st.busy=false;render();return}
   note=e?.code==='not_granted'?"The AI reading wasn't allowed, so this result is from the pattern check only.":e?.code==='rate_limited'?"The AI reading is busy. This result is from the pattern check only. Try again in a minute.":"The AI reading didn't finish, so this result is from the pattern check only.";
  }
+ if(hosts.length){st.phase=3;renderRight()}
+ addSites(st.result,await sitesJob);
  st.busy=false;
  if(note)st.result.uncertain=[note,...(st.result.uncertain||[])];
  render();
@@ -923,7 +994,7 @@ async function check(){
 /* ---------- screenshot: read, then let the person correct ---------- */
 async function readShot(){
  if(!st.img){$('file').click();return}
- st.busy=true;st.phase=0;const prev=st.result;st.result=null;render();
+ st.busy=true;st.phase=0;st.sites=0;const prev=st.result;st.result=null;render();
  let msg='';
  try{
   const sample=await getSample();let out;
@@ -1088,6 +1159,7 @@ $('right').addEventListener('click',async e=>{
  if(e.target.closest('#copy')){
   const r=st.result;if(!r)return;
   const lines=['I checked a message with Telltale: '+band(r.score)+'.',r.summary,''];
+  (r.sites||[]).forEach(s=>{if(s.status==='found'&&s.days<365)lines.push('The website '+s.domain+' was registered '+ageText(s.days)+'.')});
   if(r.pattern)lines.push('It matches a known scam pattern: '+r.pattern.p.name+'.');
   r.signals.filter(s=>s.w>=.25).forEach((s,i)=>lines.push((i+1)+'. '+(CAT[s.cat]||CAT.other)+(s.quotes[0]?': "'+s.quotes[0]+'"':'')));
   lines.push('','Please don\'t click links or reply to messages like this. Check with the organisation directly.');

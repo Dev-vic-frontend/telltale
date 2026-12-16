@@ -8,6 +8,7 @@ Live site: https://telltale-zeta.vercel.app (deploys automatically from `main`)
 
 - **Marks the evidence.** Suspicious words are highlighted in the message and numbered, and each one links to a plain explanation and an "Instead:" tip.
 - **Names who it claims to be.** A bank, a delivery company or a family member, marked "Not verified" with what doesn't add up.
+- **Checks how new a website is.** Looks up when the website in a message was registered and flags ones that are only days or weeks old.
 - **Matches known scam patterns.** A built-in library of ten common patterns, such as fake bank alerts, delivery fees, "Hi Mum" messages, investment and job scams.
 - **Helps after the fact.** "Have you already responded?" gives recovery steps for clicking a link, paying, sharing a code or installing an app.
 - **Quick check for calls and websites.** Three yes/no questions when there's no message to paste.
@@ -22,6 +23,8 @@ It never calls a message safe: "No red flags found" means only that no common wa
 2. **Personal details hidden.** Before any AI reading, phone numbers, the name part of email addresses, one-time codes and long account numbers are replaced with placeholders. People can preview exactly what will be sent.
 3. **AI reading (optional).** When an AI connection is available, the message is read in context and its findings are merged with the pattern check. Each finding is tagged *Pattern check*, *AI reading* or *Both checks*.
 
+4. **Website lookup.** `api/sites.js` asks the official domain registries (RDAP, free, no key) when each website was registered. Only the website name is sent, and the website is never opened. Some endings, such as `.us` and `.de`, don't share the date this way, so the result says it isn't available. This step runs on the live site only.
+
 Inside claude.ai the page uses Claude directly. On the live website it calls its own server function, `api/check.js`, which sends the (already redacted) message or screenshot to Groq's free tier first (fast), and to Google Gemini's free tier if Groq is busy. If no AI answers within about 20 seconds, the page shows the pattern check instead. The function only runs Telltale's two fixed jobs, accepts calls only from the page itself and limits how often one visitor can check. If no key is set, the site falls back to the pattern check and says so.
 
 ## Project
@@ -31,7 +34,8 @@ A single static page with no build step and no dependencies:
 ```
 index.html     the whole app: markup, styles and script
 api/check.js   server function for the AI reading on Vercel
-package.json   marks the function as an ES module (no dependencies)
+api/sites.js   server function for the website age lookup
+package.json   marks the functions as an ES module (no dependencies)
 vercel.json    clean URLs, security headers and the function's time limit
 ```
 
