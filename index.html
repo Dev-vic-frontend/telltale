@@ -767,7 +767,7 @@ function addSites(r,sites){
   r.score=1-(1-r.score)*(1-w);
   const has=q=>q.toLowerCase().includes(s.domain);
   const sig=r.signals.find(x=>/link|sender/.test(x.cat)&&x.quotes.some(has));
-  if(sig){sig.why=(sig.why+' '+why).trim();sig.w=Math.max(sig.w,w);r.finds.forEach(f=>{if(r.signals[f.n-1]===sig)f.w=sig.w});continue}
+  if(sig){sig.why=(sig.why.trim().replace(/([^.!?])$/,'$1.')+' '+why).trim();sig.w=Math.max(sig.w,w);r.finds.forEach(f=>{if(r.signals[f.n-1]===sig)f.w=sig.w});continue}
   const inS=!r.text.toLowerCase().includes(s.domain),src=inS?st.sender:r.text;
   const i=src.toLowerCase().indexOf(s.domain),end=i+s.domain.length,where=inS?'sender':'body';
   const over=r.finds.find(f=>f.in===where&&i<f.end&&f.start<end);
