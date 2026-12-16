@@ -558,14 +558,18 @@ const BAIT=/(?:secure|verify|verification|login|signin|account|update|support|ky
 const FREE=/^(?:gmail|googlemail|yahoo|ymail|outlook|hotmail|live|msn|aol|icloud|me|proton|protonmail|gmx|mail|yandex|zoho|qq|163|rediffmail)\.[a-z.]+$/i;
 const URLRE=/\b(?:https?:\/\/[^\s<>"']+|www\.[^\s<>"']+|[a-z0-9][a-z0-9-]*(?:\.[a-z0-9-]+)*\.(?:com|net|org|xyz|top|click|icu|buzz|live|shop|online|site|info|cc|tk|ml|ga|cf|gq|co|io|me|ly|gd|link|vip|app|in|ng|ke|za|uk|us|ru|cn|support|help|cyou|cfd|sbs|lol)\b(?:\/[^\s<>"']*)?)/gi;
 
+const SECOND=/^(?:co|com|org|net|gov|gob|gouv|go|govt|ac|edu|sch|or|ne|ltd|plc|me|nom|web|biz|info|mil|firm|gen|ind|nhs|police|mobi|name|res|nic|id|my)$/;
 function hostRisk(host){
- const parts=host.split('.');const base=parts.slice(-2).join('.');
+ const parts=host.replace(/^www\./,'').split('.');
+ /* .co.uk, .com.ng and similar endings have two parts */
+ const k=parts.length>2&&parts[parts.length-1].length===2&&SECOND.test(parts[parts.length-2])?3:2;
+ const base=parts.slice(-k).join('.'),sub=parts.slice(0,-k);
  if(/^\d+\.\d+\.\d+\.\d+$/.test(host))return [.6,"It goes to a bare number address (an IP address), which real companies don't use in messages."];
  if(host.startsWith('xn--')||host.includes('.xn--'))return [.6,"The address uses lookalike characters to imitate a real site."];
  if(SHORT.test(host))return [.35,"It's a shortened link, which hides where it really goes."];
  let w=0,why='';
  if(BADTLD.test(host)){w=.45;why='The address ends in ".'+parts[parts.length-1]+'", a cheap domain ending often used by scam sites.'}
- if(/-/.test(base)&&BAIT.test(base)||parts.length>3&&BAIT.test(parts.slice(0,-2).join('.'))){w=Math.max(w,.55);why='"'+host+'" is built to look official, but it isn\'t a company\'s main website.'}
+ if(/-/.test(base)&&BAIT.test(base)||sub.length>1&&BAIT.test(sub.join('.'))){w=Math.max(w,.55);why='"'+host+'" is built to look official, but it isn\'t a company\'s main website.'}
  return [w,why];
 }
 /* the real host: in "bank.com@evil.top" the link goes to evil.top */
