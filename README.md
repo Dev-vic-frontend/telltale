@@ -12,7 +12,8 @@ Live site: https://telltale-zeta.vercel.app (deploys automatically from `main`)
 - **Matches known scam patterns.** A built-in library of ten common patterns, such as fake bank alerts, delivery fees, "Hi Mum" messages, investment and job scams.
 - **Helps after the fact.** "Have you already responded?" gives recovery steps for clicking a link, paying, sharing a code or installing an app.
 - **Quick check for calls and websites.** Three yes/no questions when there's no message to paste.
-- **Reporting by country** and a ready-made message to share with family.
+- **Local help after a scam**: official places to report and get help in 31 countries, shown in the result and matched to what happened (opened a link, paid, shared a code, installed an app), with tap-to-call numbers. The country is guessed from the device's time zone and can be changed.
+- **A ready-made report** to copy for the bank or police, and a message to share with family.
 - **Light and dark mode**, remembered between visits.
 
 It never calls a message safe: "No red flags found" means only that no common warning signs were found.

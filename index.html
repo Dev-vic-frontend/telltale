@@ -263,6 +263,18 @@ ol.steps li b{font-weight:600}
 #copied{font-size:14px;color:var(--soft)}
 #aiTip{font-size:14px;color:var(--soft);margin-top:12px}
 #aiTip:empty{display:none}
+.help{margin-top:18px;border:1px solid var(--line);border-radius:16px;padding:16px 18px;display:grid;gap:10px;background:var(--bg2)}
+.help .hh{display:flex;flex-wrap:wrap;align-items:center;gap:8px 12px}
+.help h4{font-size:15px;font-weight:600;margin:0}
+.help select{min-height:40px;border:1px solid var(--line);border-radius:10px;background:var(--card);color:inherit;padding:0 10px;font:inherit;font-size:14px;max-width:100%}
+.replist{list-style:none;padding:0;margin:0;display:grid}
+.replist li{display:grid;grid-template-columns:minmax(0,140px) minmax(0,1fr);gap:12px;padding:10px 0;border-top:1px solid var(--line);font-size:15px}
+.replist li b{font-weight:600;display:grid;gap:2px;align-content:start}
+.replist li b small,#rep li b small{font:600 11px var(--mono);text-transform:uppercase;letter-spacing:.06em;color:var(--amber)}
+.replist a,#rep a{overflow-wrap:anywhere}
+a.call{display:inline-flex;align-items:center;min-height:32px;margin:4px 6px 0 0;padding:0 12px;border-radius:16px;border:1px solid var(--line);background:var(--card);font-size:14px;font-weight:600;text-decoration:none;color:inherit;white-space:nowrap}
+.help .acts{margin-top:4px}
+@media(max-width:480px){.replist li{grid-template-columns:minmax(0,1fr);gap:2px}}
 /* busy */
 .prog{list-style:none;padding:0;margin:20px 0 0;display:grid;gap:10px;font-size:15px}
 .prog li{display:flex;gap:10px;align-items:center;color:var(--faint)}
@@ -815,9 +827,10 @@ function renderRight(){
   h+='<div class="blk"><h3>Matches a known scam pattern</h3><div class="pat"><small>'+p.id+'</small><p class="pn">'+esc(p.name)+'</p><p style="font-size:15px">'+esc(p.d)+'</p><ul>'+p.ch.map((c,i)=>'<li class="'+(r.pattern.hits[i]?'':'no')+'">'+(r.pattern.hits[i]?CHECK:NOCHK)+'<span>'+esc(c.t)+(r.pattern.hits[i]?'':' <span class="muted">(not in this message)</span>')+'</span></li>').join('')+'</ul><small>Built-in pattern library. A match is a reason for care, not proof of fraud.</small></div></div>';
  }
  h+='<div class="blk"><h3>What gave it away</h3>'+(r.signals.length?'<ol class="find" id="find">'+r.signals.map((s,k)=>{const [sv,sc]=sevOf(s.w);return '<li data-n="'+(k+1)+'"'+(s.w<.25?' class="weak"':'')+' tabindex="0"><div class="fh"><span class="num">'+(k+1)+'</span><b>'+esc(CAT[s.cat]||CAT.other)+'</b><span class="sev '+sc+'">'+sv+'</span><span class="tag">'+SRC[s.src]+'</span></div>'+(s.quotes[0]?'<q>'+esc(s.quotes[0])+'</q>':'')+'<p>'+esc(s.why)+'</p><p class="instead"><b>Instead:</b> '+esc(s.instead||INSTEAD[s.cat]||INSTEAD.other)+'</p></li>'}).join('')+'</ol>':'<p class="muted">No common warning signs in this message.</p>')+'</div>';
- h+='<div class="blk" id="responded"><h3>Have you already responded?</h3><div class="seg" role="group" aria-label="Have you already responded?">'+RESP.map(([k,l])=>'<button data-r="'+k+'" aria-pressed="'+(st.responded===k)+'">'+l+'</button>').join('')+'</div><ol class="steps">'+((st.responded==='none'&&r.steps&&r.steps.length)?r.steps.map(s=>'<li><span>'+esc(s)+'</span></li>').join(''):RSTEPS[st.responded].map(s=>'<li><span>'+s+'</span></li>').join(''))+'</ol><p id="aiTip">'+(r.reportTip?'Suggested by the AI for reporting (check it on an official site): '+esc(r.reportTip):'')+'</p></div>';
+ h+='<div class="blk" id="responded"><h3>Have you already responded?</h3><div class="seg" role="group" aria-label="Have you already responded?">'+RESP.map(([k,l])=>'<button data-r="'+k+'" aria-pressed="'+(st.responded===k)+'">'+l+'</button>').join('')+'</div><ol class="steps">'+((st.responded==='none'&&r.steps&&r.steps.length)?r.steps.map(s=>'<li><span>'+esc(s)+'</span></li>').join(''):RSTEPS[st.responded].map(s=>'<li><span>'+s+'</span></li>').join(''))+'</ol>'+((b!=='No red flags found'||st.responded!=='none')?'<div class="help"><div class="hh"><h4>Get help in</h4><select id="rcountry" aria-label="Your country">'+COUNTRY_OPTS()+'</select></div><ul class="replist">'+repItems(st.country,st.responded)+'</ul><div class="acts"><button class="btn" id="copyRep">Copy a report for your bank or police</button><span id="repDone" role="status"></span></div></div>':'')+'<p id="aiTip">'+(r.reportTip?'Suggested by the AI for reporting (check it on an official site): '+esc(r.reportTip):'')+'</p></div>';
  h+='<div class="blk acts"><button class="btn pri" id="copy"><svg viewBox="0 0 20 20" aria-hidden="true"><rect x="6.5" y="6.5" width="10" height="10" rx="2" fill="none" stroke="currentColor" stroke-width="1.6"/><path d="M13.5 6.5V5a1.5 1.5 0 0 0-1.5-1.5H5A1.5 1.5 0 0 0 3.5 5v7A1.5 1.5 0 0 0 5 13.5h1.5" fill="none" stroke="currentColor" stroke-width="1.6"/></svg>Copy result to send to family</button><a class="btn" href="#report">Report it</a><span id="copied" role="status"></span></div>';
  R_.innerHTML=h;
+ const rc=$('rcountry');if(rc)rc.value=st.country;
 }
 /* the two strongest findings, kept in their original numbering */
 function topN(r){return r.signals.map((s,k)=>[s.w,k]).sort((a,b)=>b[0]-a[0]).slice(0,2).map(x=>x[1]).sort((a,b)=>a-b)}
@@ -971,7 +984,7 @@ async function check(){
  if(st.mode==='shot'){readShot();return}
  const text=$('msg').value.trim(),sender=$('sender').value.trim();
  if(!text){$('msg').focus();return}
- st.sender=sender;st.channel=$('channel').value;st.editing=false;st.responded='none';
+ st.sender=sender;st.text=text;st.channel=$('channel').value;st.editing=false;st.responded='none';
  const fromShot=st.fromShot;st.fromShot=false;
  const local=runInstant(text,sender);local.fromShot=fromShot;
  const red=$('redact').checked?redact(text):{text,n:{email:0,code:0,num:0}};
@@ -1140,18 +1153,73 @@ renderQC();
 
 /* ---------- reporting ---------- */
 const REP={
- US:['United States',[['Scam texts','Forward the message to 7726 (SPAM).'],['Fraud','Report at reportfraud.ftc.gov','https://reportfraud.ftc.gov'],['Internet crime','Report to the FBI at ic3.gov','https://www.ic3.gov']]],
- GB:['United Kingdom',[['Scam texts','Forward the message to 7726.'],['Scam emails','Forward to report@phishing.gov.uk'],['Your bank','Call 159 to reach your bank\'s fraud team safely.']]],
- CA:['Canada',[['Scam texts','Forward the message to 7726.'],['Fraud','Canadian Anti-Fraud Centre, 1-888-495-8501','https://antifraudcentre-centreantifraude.ca']]],
- IN:['India',[['Money lost','Call the cybercrime helpline 1930 straight away.'],['Report online','cybercrime.gov.in','https://cybercrime.gov.in'],['Scam calls and texts','Chakshu on sancharsaathi.gov.in','https://sancharsaathi.gov.in']]],
- AU:['Australia',[['Scams','Report at scamwatch.gov.au','https://www.scamwatch.gov.au'],['Cybercrime','Report at cyber.gov.au','https://www.cyber.gov.au']]],
- SG:['Singapore',[['Advice','Call the ScamShield Helpline on 1799.'],['Scam texts','Report with the ScamShield app.']]],
+ US:['United States',[['Scam texts','Forward the message to 7726 (SPAM).'],['Fraud','Report at reportfraud.ftc.gov','https://reportfraud.ftc.gov',0,'paid code clicked app'],['Money lost online','Report to the FBI at ic3.gov','https://www.ic3.gov',0,'paid']]],
+ GB:['United Kingdom',[['Your bank','Call 159 to reach your bank\'s fraud team safely.',0,'159','paid code clicked app'],['Fraud','Report Fraud (England, Wales, Northern Ireland): reportfraud.police.uk or 0300 123 2040. In Scotland, call Police Scotland on 101.','https://www.reportfraud.police.uk','0300 123 2040','paid'],['Scam texts','Forward the message to 7726.'],['Scam emails','Forward to report@phishing.gov.uk']]],
+ CA:['Canada',[['Fraud','Canadian Anti-Fraud Centre, 1-888-495-8501 (weekdays), or report online','https://reportcyberandfraud.canada.ca','1-888-495-8501','paid code app'],['Scam texts','Forward the message to 7726.']]],
+ IE:['Ireland',[['Money lost','Contact your bank straight away, using the number on your card or in its app.',0,0,'paid code'],['Fraud','Report it at your local Garda station.','https://www.garda.ie/en/crime/fraud/',0,'paid']]],
+ DE:['Germany',[['Block cards and banking','Call the 116 116 blocking line (24 hours; from abroad +49 116 116).',0,'116 116','paid code app'],['Police report','Onlinewache: choose your state, then the form (in German)','https://portal.onlinewache.polizei.de/de/',0,'paid'],['Scam texts','Bundesnetzagentur complaint form (in German)','https://www.bundesnetzagentur.de/DE/Vportal/TK/Aerger/Faelle/SMSSpam/start.html']]],
+ FR:['France',[['Scam texts','Forward the text to 33700, or report at 33700.fr','https://www.33700.fr','33700'],['Advice','Info Escroqueries, free: 0805 805 817',0,'0805 805 817','paid code'],['Cybercrime help','17Cyber (police, gendarmerie and Cybermalveillance), in French','https://www.17cyber.gouv.fr/',0,'clicked app code']]],
+ ES:['Spain',[['Help line','INCIBE 017 (free, 8:00 to 23:00), or WhatsApp 900 116 117','https://www.incibe.es/linea-de-ayuda-en-ciberseguridad','017','paid code clicked app'],['Police report','Guardia Civil online report, or any police station (in Spanish)','https://web.guardiacivil.es/es/tramites/denuncias/denuncia-electronica/',0,'paid'],['Scam messages','Forward to incidencias@incibe-cert.es']]],
+ IT:['Italy',[['Report a scam','Polizia Postale "Segnala online" form (in Italian)','https://www.commissariatodips.it/segnalazioni/segnala-online/index.html'],['Money lost','Make a formal report (denuncia) in person at a Polizia di Stato office.',0,0,'paid']]],
+ NL:['Netherlands',[['Fraud','Fraudehelpdesk 088-7867372, or its online form (in Dutch)','https://www.fraudehelpdesk.nl/fraude-melden/','088-7867372','code clicked app'],['Money lost','Police report online (needs DigiD), or call 0900-8844','https://www.politie.nl/aangifte-of-melding-doen/overzicht.html','0900-8844','paid'],['Scam emails','Forward to valse-email@fraudehelpdesk.nl']]],
+ MX:['Mexico',[['Cybercrime and fraud','Call 088, the Guardia Nacional line, for help making a complaint.',0,'088','paid code clicked app'],['Money lost','Contact your bank straight away, using the number on your card or in its app.',0,0,'paid']]],
+ BR:['Brazil',[['Money lost or Pix scam','Contact your bank at once through its official app or number. For Pix, ask it to open a MED refund request.',0,0,'paid code'],['Police report','File a Boletim de Ocorrência at a Polícia Civil station or your state\'s online police station (in Portuguese)','https://www.gov.br/mj/pt-br/acesso-a-informacao/acoes-e-programas/sofri-um-golpe-e-agora/cai-no-golpe-do-falso-pix',0,'paid']]],
+ JM:['Jamaica',[['Fraud','JCF Fraud Squad: (876) 922-2374',0,'(876) 922-2374','paid code'],['Tips','Crime Stop 311, or the NIB tip line 811',0,'311']]],
+ NG:['Nigeria',[['Fraud and money lost','EFCC: petition online, or call +234 809 332 2644','https://www.efcc.gov.ng/SubmitPetition','+234 809 332 2644','paid code'],['Cybercrime','Police National Cybercrime Centre online report (needs your BVN or NIN)','https://nccc.npf.gov.ng/',0,'clicked app']]],
+ GH:['Ghana',[['Scams and cybercrime','Cyber Security Authority, 24 hours: call or text 292, WhatsApp 0501603111, or email report@csa.gov.gh',0,'292','paid code clicked app']]],
+ KE:['Kenya',[['Scam texts','Safaricom: forward the fake text to 333, free.'],['Fraud','DCI Fichua line, toll-free 0800 722 203, or WhatsApp 0709 570 000',0,'0800 722 203','paid code'],['Cybercrime','KE-CIRT online form, or +254 703 042700','https://ke-cirt.go.ke/report-an-incident/','+254 703 042700','clicked app']]],
+ ZA:['South Africa',[['Fraud','Open a case at your nearest SAPS police station. Anonymous tips: 08600 10111.',0,'08600 10111','paid code'],['Scam texts','WASPA spam report form','https://waspa.org.za/report-spam']]],
+ UG:['Uganda',[['Telecom scams','UCC Consumer Affairs, toll-free 0800 222 777, or its online form','https://www.ucc.co.ug/file-your-complaint/','0800 222 777'],['Police','Call 999 or 112.',0,'999','paid code']]],
+ TZ:['Tanzania',[['Scam texts and calls','Text the word Fraud, or the scam number, to 15040 (free).'],['Telecom regulator','TCRA, toll-free 0800 008272',0,'0800 008272']]],
+ MA:['Morocco',[['Online fraud','Report to the police on E-Blagh (anonymous reports allowed)','https://www.e-blagh.ma',0,'paid code clicked app'],['Police emergency','Call 19.',0,'19']]],
+ AE:['United Arab Emirates',[['Cybercrime','Report on the eCrimes service in the MOI UAE app.',0,0,'paid code clicked app'],['Abu Dhabi','Abu Dhabi Police Aman: 8002626',0,'8002626']]],
+ SA:['Saudi Arabia',[['Scam texts and calls','Forward the text, or send the caller\'s number, to 330330.'],['Cybercrime','Report in the Kollona Amn app.',0,0,'paid code clicked app']]],
+ IN:['India',[['Money lost','Call the cybercrime helpline 1930 straight away.',0,'1930','paid code app'],['Report online','National Cyber Crime Reporting Portal','https://cybercrime.gov.in',0,'paid code clicked app'],['Scam calls and texts','Chakshu on sancharsaathi.gov.in (not for money lost: call 1930 for that)','https://sancharsaathi.gov.in']]],
+ PK:['Pakistan',[['Cybercrime and online fraud','Call the NCCIA helpline 1799.',0,'1799','paid code clicked app']]],
+ MY:['Malaysia',[['Money lost','Call the National Scam Response Centre on 997 (24 hours), ideally within 24 hours.',0,'997','paid code'],['Police report','Make a report at your nearest police station.',0,0,'paid'],['Check a number or account','Royal Malaysia Police Semak Mule','https://semakmule.rmp.gov.my/']]],
+ ID:['Indonesia',[['Money lost','Contact your bank or e-wallet straight away, using the number in its official app.',0,0,'paid code'],['Scam number','Report the phone or WhatsApp number at aduannomor.id','https://aduannomor.id/'],['Scam bank account','Report the account at cekrekening.id','https://cekrekening.id/',0,'paid']]],
+ SG:['Singapore',[['Not sure','Call the ScamShield Helpline on 1799 (24 hours).',0,'1799','clicked code app'],['Money lost','Make a police report online','https://www.police.gov.sg/e-services/lodge-police-report',0,'paid'],['Scam texts','Report with the ScamShield app, or at go.gov.sg/scamreport','https://go.gov.sg/scamreport']]],
+ HK:['Hong Kong',[['Not sure','Call the Anti-Scam Helpline 18222 (24 hours, advice only).',0,'18222','clicked code app'],['Money lost','Report at a police station, or online through the Police e-Report Centre','https://www.police.gov.hk/ppp_en/contact_us.html',0,'paid']]],
+ AU:['Australia',[['Money lost or cybercrime','ReportCyber at cyber.gov.au. Help line 1300 292 371 (24 hours)','https://www.cyber.gov.au/submit-a-report','1300 292 371','paid code app'],['Scams','Report at scamwatch.gov.au','https://www.scamwatch.gov.au/report-a-scam'],['Identity stolen','IDCARE: 1800 595 160',0,'1800 595 160','code']]],
+ NZ:['New Zealand',[['Money lost','Report to Police online, or call 105','https://www.police.govt.nz/use-105/fraud-scam-cyber','105','paid code app'],['Scam texts','Forward the text free to 7726, then reply with the sender\'s number.']]],
+ JP:['Japan',[['Scams and fraud','Call the police consultation line #9110.',0,'#9110','paid code clicked app'],['Shopping fraud','Consumer Hotline 188 (Japanese only)',0,'188','paid']]],
  XX:['Any other country',[['Your bank','Call the fraud number on the back of your card, especially if you paid or shared a code.'],['Police','Report to your national police or its cybercrime unit.'],['In the app','On most chat apps, open the chat, tap the contact name, then Report and Block.']]]
 };
-$('country').innerHTML=Object.entries(REP).map(([k,v])=>'<option value="'+k+'">'+v[0]+'</option>').join('');
-function showRep(){const k=$('country').value,v=REP[k];$('rep').innerHTML=v[1].map(([a,b,u])=>'<li><b>'+a+'</b><span>'+(u?'<a href="'+u+'">'+esc(b)+'</a>':esc(b))+'</span></li>').join('')+(k!=='XX'?'<li><b>Also</b><span>Call your bank if you paid or shared a code, then block the sender.</span></li>':'')}
-$('country').addEventListener('change',showRep);
-{const reg=(navigator.language||'').split('-')[1]?.toUpperCase();$('country').value=REP[reg]?reg:'XX';showRep()}
+/* each entry: [label, text, url, phone to call, situations it comes first for] */
+const COUNTRY_OPTS=()=>Object.entries(REP).filter(([k])=>k!=='XX').sort((a,b)=>a[1][0].localeCompare(b[1][0])).concat([['XX',REP.XX]]).map(([k,v])=>'<option value="'+k+'">'+esc(v[0])+'</option>').join('');
+/* the user's country: their own choice, else their time zone, else their browser language */
+const TZC={'Africa/Lagos':'NG','Africa/Accra':'GH','Africa/Nairobi':'KE','Africa/Johannesburg':'ZA','Africa/Kampala':'UG','Africa/Dar_es_Salaam':'TZ','Africa/Cairo':'EG','Africa/Casablanca':'MA','Asia/Dubai':'AE','Asia/Riyadh':'SA','Asia/Kolkata':'IN','Asia/Calcutta':'IN','Asia/Karachi':'PK','Asia/Dhaka':'BD','Asia/Manila':'PH','Asia/Kuala_Lumpur':'MY','Asia/Jakarta':'ID','Asia/Singapore':'SG','Asia/Hong_Kong':'HK','Asia/Tokyo':'JP','Pacific/Auckland':'NZ','Europe/London':'GB','Europe/Dublin':'IE','Europe/Berlin':'DE','Europe/Paris':'FR','Europe/Madrid':'ES','Europe/Rome':'IT','Europe/Amsterdam':'NL','America/Mexico_City':'MX','America/Sao_Paulo':'BR','America/Jamaica':'JM','America/Toronto':'CA','America/Vancouver':'CA','America/Edmonton':'CA','America/Winnipeg':'CA','America/Halifax':'CA','America/St_Johns':'CA','America/New_York':'US','America/Chicago':'US','America/Denver':'US','America/Phoenix':'US','America/Los_Angeles':'US','America/Anchorage':'US','Pacific/Honolulu':'US'};
+function guessCountry(){
+ try{const s=localStorage.getItem('tt-country');if(s&&REP[s])return s}catch(e){}
+ let tz='';try{tz=Intl.DateTimeFormat().resolvedOptions().timeZone||''}catch(e){}
+ if(REP[TZC[tz]])return TZC[tz];if(tz.startsWith('Australia/'))return 'AU';
+ const reg=(navigator.language||'').split('-')[1]?.toUpperCase();return REP[reg]?reg:'XX';
+}
+function repItems(k,sit){
+ const v=REP[k]||REP.XX;let items=v[1].map((e,i)=>({a:e[0],b:e[1],u:e[2],tel:e[3],first:!!(sit&&sit!=='none'&&e[4]&&e[4].split(' ').includes(sit)),i}));
+ items.sort((x,y)=>(y.first-x.first)||(x.i-y.i));
+ return items.map(it=>'<li'+(it.first?' class="first"':'')+'><b>'+esc(it.a)+(it.first?'<small>Start here</small>':'')+'</b><span>'+(it.u?'<a href="'+it.u+'" target="_blank" rel="noopener">'+esc(it.b)+'</a>':esc(it.b))+(it.tel?' <a class="call" href="tel:'+it.tel.replace(/[^\d+#]/g,'').replace('#','%23')+'">Call '+esc(it.tel)+'</a>':'')+'</span></li>').join('')
+  +(k!=='XX'?'<li><b>Also</b><span>Call your bank if you paid or shared a code, then block the sender.</span></li>':'');
+}
+function setCountry(k,save){st.country=REP[k]?k:'XX';if(save){try{localStorage.setItem('tt-country',st.country)}catch(e){}}$('country').value=st.country;showRep();if(st.result&&!st.busy)renderRight()}
+function showRep(){$('rep').innerHTML=repItems($('country').value,'none')}
+$('country').innerHTML=COUNTRY_OPTS();
+$('country').addEventListener('change',e=>setCountry(e.target.value,true));
+st.country=guessCountry();$('country').value=st.country;showRep();
+/* a ready-made report for the bank, police or reporting site */
+function reportText(){
+ const r=st.result;if(!r)return '';const now=new Date();
+ const L=['SCAM REPORT','Date I checked it: '+now.toLocaleString(),'Received by: '+({sms:'Text message',chat:'Chat app',email:'Email',social:'Social media'}[st.channel]||'Other')];
+ if(st.sender)L.push('Sender: '+st.sender);
+ L.push('What I did: '+(RESP.find(x=>x[0]===st.responded)||RESP[0])[1]);
+ if(st.responded==='paid')L.push('Amount and how I paid: ____','Date and time I paid: ____');
+ const hosts=(r.sites||[]).map(s=>s.domain+(s.status==='found'?' (registered '+ageText(s.days)+')':''));
+ if(hosts.length)L.push('Websites in the message: '+hosts.join(', '));
+ L.push('','The message:',st.text||'(not available)','','Telltale assessment: '+band(r.score)+'. '+(r.summary||''));
+ r.signals.filter(s=>s.w>=.25).forEach((s,i)=>L.push((i+1)+'. '+(CAT[s.cat]||CAT.other)+(s.quotes[0]?': "'+s.quotes[0]+'"':'')));
+ L.push('','Keep the original message and any screenshots or receipts. Don\'t delete them until you\'ve reported it.');
+ return L.join('\n');
+}
 
 /* ---------- linking evidence and findings ---------- */
 function link(n,from){
@@ -1160,10 +1228,15 @@ function link(n,from){
  const target=from==='mark'?document.querySelector('#find li[data-n="'+n+'"]'):document.querySelector('#specView mark[data-n="'+n+'"]');
  target?.scrollIntoView({block:'nearest',behavior:matchMedia('(prefers-reduced-motion:reduce)').matches?'auto':'smooth'});
 }
+$('right').addEventListener('change',e=>{if(e.target.id==='rcountry')setCountry(e.target.value,true)});
 $('specView').addEventListener('click',e=>{const m=e.target.closest('mark');if(m)link(m.dataset.n,'mark')});
 $('right').addEventListener('click',async e=>{
  const li=e.target.closest('#find li[data-n]');if(li){link(li.dataset.n,'find');return}
  const rb=e.target.closest('button[data-r]');if(rb){st.responded=rb.dataset.r;renderRight();document.querySelector('#responded button[data-r="'+st.responded+'"]')?.focus();return}
+ if(e.target.closest('#copyRep')){
+  try{await navigator.clipboard.writeText(reportText());$('repDone').textContent='Copied. Paste it into the report form or an email to your bank.'}
+  catch(err){$('repDone').textContent='Couldn\'t copy here.'}
+  return}
  if(e.target.closest('#copy')){
   const r=st.result;if(!r)return;
   const lines=['I checked a message with Telltale: '+band(r.score)+'.',r.summary,''];
